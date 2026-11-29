@@ -5,10 +5,38 @@ from pathlib import Path
 from statistics import median
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
+PAIR_COLUMNS = [
+    "replicate",
+    "baseline_wall_ms",
+    "shared_wall_ms",
+    "baseline_peak_allocated_bytes",
+    "shared_peak_allocated_bytes",
+]
+
+
+def unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate JSON key: {key}")
+        obj[key] = value
+    return obj
+
+
+def finite_float(token):
+    value = float(token)
+    if not isfinite(value):
+        raise ValueError(f"non-finite JSON number: {token}")
+    return value
 
 
 def read(name):
-    return json.loads((ROOT / name).read_text(encoding="utf-8"))
+    return json.loads(
+        (ROOT / name).read_text(encoding="utf-8"),
+        object_pairs_hook=unique_object,
+        parse_constant=finite_float,
+        parse_float=finite_float,
+    )
 
 
 def check():
@@ -22,6 +50,8 @@ def check():
     if paths != semantic["matched_paths"] or paths * semantic["steps_per_path"] != semantic["matched_decisions"]:
         raise ValueError("semantic denominators do not reconcile")
     rows = {row["id"]: row for row in data["performance"]}
+    if len(rows) != len(data["performance"]):
+        raise ValueError("duplicate performance ID")
     observed_keys = {k for k, v in rows.items() if v["evidence"] == "paired_records"}
     if set(records) != observed_keys:
         raise ValueError("unpaired evidence coverage")
@@ -29,9 +59,14 @@ def check():
         row = rows[key]
         if case["workload"] != [row["model"], row["prompt_tokens"], row["decode_tokens"], row["trajectories"]]:
             raise ValueError(f"{key}: workload does not match summary")
+        if case["columns"] != PAIR_COLUMNS:
+            raise ValueError(f"{key}: unexpected paired-record columns")
         pairs = case["pairs"]
-        if len(pairs) != 7 or len({item[0] for item in pairs}) != 7:
-            raise ValueError(f"{key}: expected seven distinct repetitions")
+        if not all(isinstance(pair, list) and len(pair) == len(PAIR_COLUMNS) for pair in pairs):
+            raise ValueError(f"{key}: invalid paired-record row width")
+        indices = [pair[0] for pair in pairs]
+        if len(indices) != 7 or any(type(index) is not int for index in indices) or set(indices) != set(range(7)):
+            raise ValueError(f"{key}: expected repetition indices 0 through 6 exactly once")
         _, bs, ss, bm, sm = zip(*pairs)
         if not all(isfinite(v) and v > 0 for values in (bs, ss, bm, sm) for v in values):
             raise ValueError(f"{key}: invalid latency or allocated bytes")
