@@ -13,6 +13,8 @@ python tools/check_evidence.py
 
 The source verifier checks byte-exact hashes for the allowlisted study files and parses their Python syntax without importing them. The standard-library smoke tests use no GPU or model dependencies.
 
+The evidence checker rejects duplicate JSON keys and summary IDs, non-finite numbers, and paired-record column or repetition mismatches before re-aggregating the selected Qwen timing pairs. It does not rerun GPU measurements or reconstruct intervals from aggregate-only rows.
+
 ## Historical GPU procedure, not validated by CI
 
 The archived dependency files are historical dependency requests, not portable lockfiles. Use an isolated Python 3.13 environment and matching CUDA PyTorch for the historical Windows setup (the archived launcher used Torch 2.11.0+cu128). Verify driver, VRAM and wheel compatibility before installing. Do not install dependencies in the offline environment. The v3.1 recovery notes document the native Phi loader; start with its smoke check before measuring Phi. Do not enable model repository code.
