@@ -32,6 +32,25 @@ class ReferenceTests(unittest.TestCase):
         reordered, _ = demo.run(demo.PREFIX, reversed(demo.DRAWS), shared=True)
         self.assertEqual(original, tuple(reversed(reordered)))
 
+    def test_slot_based_draws_hide_path_swaps_in_the_histogram(self):
+        # Four prefix tokens with sum three give a threshold of 8/16.
+        prefix = (1, 1, 1, 0)
+        draws = {"left": (3,), "right": (12,)}
+        serial, _ = demo.run(prefix, draws.values(), shared=False)
+        expected = dict(zip(draws, serial))
+        self.assertEqual(expected, {"left": (0,), "right": (1,)})
+
+        schedule = ("right", "left")
+        keyed, _ = demo.run(prefix, (draws[key] for key in schedule), shared=True)
+        self.assertEqual(dict(zip(schedule, keyed)), expected)
+
+        # Fault injection: the streams stay in their original batch slots.
+        by_slot, _ = demo.run(prefix, draws.values(), shared=True)
+        swapped = dict(zip(schedule, by_slot))
+        self.assertCountEqual(swapped.values(), expected.values())
+        for key in schedule:
+            self.assertNotEqual(swapped[key], expected[key])
+
     def test_negative_control_changes_path(self):
         normal, _ = demo.run(demo.PREFIX, demo.DRAWS, shared=False)
         perturbed, _ = demo.run(demo.PREFIX, demo.DRAWS, shared=True, perturb=True)

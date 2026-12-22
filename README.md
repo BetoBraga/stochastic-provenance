@@ -14,6 +14,8 @@ The matrix crossed Qwen3-0.6B, Qwen3-4B and Phi-4-mini with strict eager and ope
 
 This is exact agreement **in the observed matrix**, not a guarantee across hardware, dtypes, backends or inputs. The [method](docs/method.md) states the conditions under which the argument holds.
 
+**Can every path be wrong while the histogram is right?** Yes. Swap two batch slots while leaving the random draws in place. One branch changes from 0 to 1 and the other from 1 to 0. The [replay example and test](docs/method.md#replay-under-reordering) show how a per-path comparison detects the swap.
+
 ## 02 / Latency and memory
 
 Representative 1,024-token prefixes on one RTX 5060 Ti (16 GiB). The timing baseline duplicates the prompt across the batch; it is not the serial semantic reference. Each row uses seven paired timing repetitions. A ratio above 1 favors shared prefill.
@@ -39,7 +41,7 @@ python -m unittest discover -s tests -v
 python tools/check_evidence.py
 ```
 
-The fixture shares one immutable prefix across three branches, checks their token paths against independently prefetched paths, and requires a deliberately perturbed path to fail. It measures logical prefill calls, not GPU latency. The evidence checker independently re-aggregates selected historical Qwen timing pairs on CPU; it does not execute any model.
+The fixture shares one immutable prefix across three branches, checks their token paths against independently prefetched paths, and requires a deliberately perturbed path to fail. It measures logical prefill calls, not GPU latency. The evidence checker independently recomputes the median ratios and both [bootstrap endpoints](docs/evidence.md#checking-seven-paired-observations) for three historical Qwen cases on CPU.
 
 | Component | What to inspect |
 |---|---|

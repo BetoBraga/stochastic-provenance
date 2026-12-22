@@ -70,10 +70,15 @@ def check():
         _, bs, ss, bm, sm = zip(*pairs)
         if not all(isfinite(v) and v > 0 for values in (bs, ss, bm, sm) for v in values):
             raise ValueError(f"{key}: invalid latency or allocated bytes")
+        ratios = sorted(b / s for b, s in zip(bs, ss))
+        # For exactly seven pairs the bootstrap median's 2.5% and 97.5%
+        # quantiles are order statistics 2 and 6. See docs/evidence.md.
         expected = {
+            "ci95_low": (ratios[1], 3),
+            "ci95_high": (ratios[5], 3),
             "baseline_seconds": (median(bs) / 1000, 2),
             "shared_seconds": (median(ss) / 1000, 2),
-            "ratio": (median(b / s for b, s in zip(bs, ss)), 3),
+            "ratio": (median(ratios), 3),
             "baseline_gib": (median(bm) / 2**30, 2),
             "shared_gib": (median(sm) / 2**30, 2),
             "reduction_pct": (100 * (1 - median(sm) / median(bm)), 1),
