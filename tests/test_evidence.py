@@ -31,6 +31,13 @@ class EvidenceValidationTests(unittest.TestCase):
     def test_current_fixtures_pass(self):
         self.check()
 
+    def test_widened_interval_is_rejected_even_when_it_covers_the_median(self):
+        row = next(row for row in self.summary["performance"] if row["id"] == "qwen06_high_reuse")
+        for field, delta in (("ci95_low", -0.01), ("ci95_high", 0.01)):
+            with self.subTest(field=field), patch.dict(row, {field: row[field] + delta}):
+                with self.assertRaisesRegex(ValueError, field):
+                    self.check()
+
     def test_duplicate_json_key_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
             self.check('{"performance": [], ' + json.dumps(self.summary)[1:])

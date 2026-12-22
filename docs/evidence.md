@@ -16,8 +16,16 @@ Each cell has denominators of 32 paths and 2,048 token decisions. Strict eager r
 
 - **Wall time** is the median of per-repetition `baseline / shared` ratios, not the ratio of two wall-time medians. The 95% percentile bootstrap resamples entire pairs, with 10,000 draws in the archived analysis. These intervals describe repeated timings in a fixed harness, not transfer across systems.
 - **Memory** is the median of per-method peak allocated bytes, divided by 2³⁰ for GiB. It is not reserved VRAM, whole-device NVML usage, or an energy measurement.
-- **Qwen timing**: the [selected paired records](../evidence/qwen-paired-records.json) preserve only model/workload identity, repetition, wall milliseconds and peak allocated bytes for three cases. `python tools/check_evidence.py` recomputes the point estimates and validates memory and reported precision. One archival NumPy bootstrap audit was run against the corrected timing archive without regenerating measurements. The included offline standard-library checker does not regenerate the original NumPy bootstrap intervals.
+- **Qwen timing**: the [selected paired records](../evidence/qwen-paired-records.json) preserve only model/workload identity, repetition, wall milliseconds and peak allocated bytes for three cases. `python tools/check_evidence.py` recomputes the point estimates and validates memory and reported precision. One archival NumPy bootstrap audit was run against the corrected timing archive without regenerating measurements. The offline checker independently verifies both reported endpoints using the exact empirical bootstrap distribution below.
 - **Phi timing and semantic counts**: the [aggregate evidence](../evidence/summary.json) retains the recorded results and interval bounds. No Phi timing pairs or full semantic traces were available in the selected archive. They are summary evidence, not independently re-aggregated here.
+
+## Checking seven paired observations
+
+Sort the seven baseline/shared ratios. In a bootstrap sample of seven pairs drawn uniformly with replacement, the median falls within the first *k* ranks if at least four sampled ranks are at most *k*. The probability is the upper tail of a binomial distribution with seven trials and success probability *k*/7.
+
+At ranks 1 and 2 the cumulative probabilities are 0.01015 and 0.10827. At ranks 5 and 6 they are 0.89173 and 0.98985. The inverse CDF therefore selects the second and sixth ratios for the 2.5th and 97.5th percentiles. Tied ranks yield the same endpoint value. This shortcut depends on the seven-pair design.
+
+All six endpoints agree with the archived Monte Carlo estimates at three decimals. This checks the arithmetic of resampling the observed pairs. It cannot establish population coverage or generalization to other GPUs.
 
 ## Boundary regimes
 
